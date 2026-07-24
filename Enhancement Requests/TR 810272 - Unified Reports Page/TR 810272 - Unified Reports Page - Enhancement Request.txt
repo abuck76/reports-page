@@ -1,0 +1,111 @@
+=======================================================================
+ENHANCEMENT REQUEST — UNIFIED REPORTS PAGE
+Voyager 8 · Reporting (product-wide)
+=======================================================================
+
+Tracking (TR #):    TR 810272
+Requested by:       Andrew Buchanan (SE)
+Date:               2026-07-24
+Product / Module:   Voyager 8 — Reporting (product-wide)
+Type:               Enhancement (net-new, product-wide reporting screen)
+Mockup:             https://abuck76.github.io/reports-page/
+Mockup build:       Reflects the build deployed 2026-07-24 (single evolving mockup URL — see note at bottom)
+
+
+SUMMARY
+-----------------------------------------------------------------------
+A single, configurable Reports page that consolidates all reporting
+functionality into one product-area-agnostic screen. Instead of
+managing reports through top-level menus, users access everything from
+one intuitive page — with their favorite reports front and center,
+organized by categories like Leasing, Accounting, Maintenance,
+Affordable, Commercial, and more. It also brings SQL Reports, Report
+Builder, and YSR Reports into the same screen, and adds a Report Packet
+Scheduler so users can create and schedule their own report packets —
+something not available today for standard Voyager 8 reports.
+
+Reports automatically show or hide based on the user's group/role(s),
+the products the client is licensed for, and configuration.
+
+
+PROBLEM / CURRENT BEHAVIOR
+-----------------------------------------------------------------------
+  - Reporting is spread across multiple top-level menus; users navigate
+    between separate pages for standard reports, SQL Reports, Report
+    Builder, and YSR Reports.
+  - Controlling which reports a user can see requires custom menus
+    and/or cloning roles — high-maintenance and error-prone.
+  - Adding a new report link means updating multiple role menus, across
+    multiple products.
+  - There is no way for users to create and schedule their own report
+    packets for standard Voyager 8 reports.
+
+
+REQUESTED ENHANCEMENT
+-----------------------------------------------------------------------
+A unified Reports page with:
+
+  - Favorites front and center — personalized per user.
+  - Category organization — Leasing, Accounting, Maintenance, Resident,
+    Concierge, Affordable, Commercial, Deposit Interest, and more.
+  - SQL Reports, Report Builder, and YSR Reports integrated into the
+    same screen (no separate pages to navigate to).
+  - Report Packet Scheduler — create and schedule custom report packets
+    (net-new for standard Voyager 8 reports).
+  - Permission-driven visibility — reports auto show/hide based on user
+    group/role(s), products licensed, and configuration.
+  - Product-area agnostic — the same page serves any product mix.
+    Sections for Residential, Commercial, and Affordable appear based on
+    what the client is licensed for; cross-product ("core") categories
+    such as Accounting and Maintenance are always available.
+
+
+BUSINESS VALUE / BENEFITS
+-----------------------------------------------------------------------
+  - Report permissions — reports auto show/hide by role, license, and
+    configuration, eliminating the need for custom menus or cloning
+    roles just to control report visibility.
+  - Centralized maintenance — one page to manage across all products
+    means no more updating multiple role menus when adding new report
+    links.
+  - Better user experience — everything report-related in one place,
+    with personalized favorites and intuitive navigation.
+  - Scales across product lines (Residential / Commercial / Affordable)
+    without bespoke, per-product menu work.
+
+
+SCOPE / NOTES
+-----------------------------------------------------------------------
+  - Product-wide capability (not a single existing screen); intended to
+    replace navigating reports through top-level menus.
+  - The mockup demonstrates the concept with representative Voyager
+    report data across product areas.
+
+
+SCREENSHOTS TO CAPTURE (attach in CRM)
+-----------------------------------------------------------------------
+Capture from the mockup at the URL above.
+
+  [ ] 1 — All Reports view: Favorites front and center + the category
+          masonry
+  [ ] 2 — Category sections including Affordable and Commercial
+  [ ] 3 — "Licensed" product-area toggle: sections appearing/
+          disappearing as Residential / Commercial / Affordable are
+          toggled
+  [ ] 4 — "Viewing as [role]" permission filter: role-driven show/hide
+  [ ] 5 — Report Builder
+  [ ] 6 — SQL Reports
+  [ ] 7 — YSR Reports
+  [ ] 8 — Report Packet Scheduler (existing packets + Create Packet)
+  [ ] 9 — A report open in the viewer (e.g., Rent Roll) with drill-down
+          to unit-level detail
+
+
+-----------------------------------------------------------------------
+Note on the mockup link
+-----------------------------------------------------------------------
+The Reports Page mockup uses a SINGLE URL that always shows the latest
+deployed build. The screenshots captured above are the durable
+"as-reviewed" record for this request; if the mockup is redeployed
+later, this doc's build date (2026-07-24) identifies what was shown
+here.
