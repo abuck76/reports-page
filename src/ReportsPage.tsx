@@ -1,10 +1,10 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import {
-  Search, Star, Play, Clock, Plus, X, Check, AlertCircle, ChevronDown,
+  Search, Star, Play, Clock, Plus, X, Check, AlertCircle, ChevronDown, ChevronLeft, ChevronRight,
   Bell, Settings, Filter, Trash2, Mail, Package, Layers, LayoutGrid,
   Home, Building2, Users, BellRing, Umbrella, Wifi, Phone, DollarSign,
   Wrench, PiggyBank, Hammer, Database, FileText, CalendarClock,
-  Calendar, MoreVertical, Download, Printer, ArrowLeft, ChevronRight,
+  Calendar, MoreVertical, Download, Printer, ArrowLeft,
   HandCoins, Store,
 } from 'lucide-react';
 
@@ -17,7 +17,7 @@ type CategoryKey =
   | 'rentcafe_connect' | 'call_automation' | 'accounting' | 'maintenance' | 'deposit_interest'
   | 'affordable' | 'commercial';
 type ToolKey = 'builder' | 'sql' | 'ysr' | 'scheduler';
-type ViewKey = 'all' | 'favorites' | CategoryKey | ToolKey;
+type ViewKey = 'all' | 'favorites' | 'residential_correspondence' | CategoryKey | ToolKey;
 
 interface ReportItem { name: string; tag?: 'T' | 'R'; }
 interface CategoryDef { label: string; icon: typeof Home; partial?: boolean; reports: ReportItem[]; }
@@ -50,7 +50,7 @@ const catalog: Record<CategoryKey, CategoryDef> = {
     reports: [
       r('Bulk Documents'), r('Delinquency Summary'), r('Effective Rent'), r('Lease Expiration'),
       r('New Leases'), r('Rent Roll'), r('Rent Roll With Lease Charges'), r('Resident Activity'),
-      r('Residential Correspondence'), r('Resident Directory'), r('Security Deposit Activity'),
+      r('Resident Directory'), r('Security Deposit Activity'),
     ],
   },
   concierge: {
@@ -132,7 +132,15 @@ const sqlReports = [
   { name: 'Custom Delinquency Extract', fileName: 'rs_sql_DelinqExtract.txt', lastRun: '2026-07-10' },
 ];
 
-const ysrReports = ['AR Aging Summary Report', 'Resident Rent Bill', 'Residential Unit Availability', 'Monthly Owner Packet', 'Security Deposit Ledger'];
+const ysrReports = [
+  { name: 'AR Aging Summary Report',      fileName: 'ysr_AR_Aging_Summary.rpt',          lastRun: '2026-07-28' },
+  { name: 'Resident Rent Bill',           fileName: 'ysr_Resident_Rent_Bill.rpt',         lastRun: '2026-07-25' },
+  { name: 'Residential Unit Availability',fileName: 'ysr_Res_Unit_Availability.rpt',      lastRun: '2026-07-20' },
+  { name: 'Monthly Owner Packet',         fileName: 'ysr_Monthly_Owner_Packet.rpt',       lastRun: '2026-07-01' },
+  { name: 'Security Deposit Ledger',      fileName: 'ysr_Security_Deposit_Ledger.rpt',    lastRun: '2026-07-15' },
+];
+
+const customReportNames = new Set([...sqlReports.map(r => r.name), ...ysrReports.map(r => r.name)]);
 
 const initialPackets = [
   { id: 1, name: 'Monthly Owner Packet', reports: 6, frequency: 'Monthly · 1st', nextRun: '2026-08-01', recipients: 3 },
@@ -271,12 +279,14 @@ function ReportViewer({ name, isFav, onToggleFav, onClose, addToast }: {
   name: string; isFav: boolean; onToggleFav: () => void; onClose: () => void; addToast: (m: string, t?: Toast['type']) => void;
 }) {
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-start justify-center p-4 overflow-y-auto" style={{ zIndex: 100001 }} onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-[95vw] my-4" onClick={e => e.stopPropagation()}>
+    <div className="bg-white w-full">
         {/* Report header / parameter bar */}
         <div className="border-b px-5 py-3">
           <div className="flex items-start gap-4 flex-wrap">
-            <div className="flex items-center gap-2 pt-4">
+            <div className="flex items-center gap-2 pt-2">
+              <button onClick={onClose} className="flex items-center gap-1.5 text-sm text-blue-600 hover:underline mr-2">
+                <ArrowLeft className="w-4 h-4" />Back to Reports
+              </button>
               <h2 className="text-xl font-bold text-gray-900">{name}</h2>
               <button onClick={onToggleFav} className="text-gray-300 hover:text-amber-400" aria-label="Favorite">
                 <Star className={`w-5 h-5 ${isFav ? 'fill-amber-400 text-amber-400' : ''}`} />
@@ -292,11 +302,10 @@ function ReportViewer({ name, isFav, onToggleFav, onClose, addToast }: {
                 <ParamField label="Unit" value="Select Units..." />
               </>
             )}
-            <div className="flex items-center gap-2 pt-4 ml-auto">
+            <div className="flex items-center gap-2 pt-2 ml-auto">
               <button onClick={() => addToast('Report refreshed', 'info')} className="px-4 py-1.5 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700">Display</button>
               <button onClick={() => addToast('Parameters saved', 'success')} className="px-3 py-1.5 border rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">Save</button>
               <button onClick={onClose} className="px-3 py-1.5 text-sm font-medium text-blue-600 hover:underline">Clear</button>
-              <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded" aria-label="Close"><X className="w-5 h-5" /></button>
             </div>
           </div>
         </div>
@@ -318,7 +327,6 @@ function ReportViewer({ name, isFav, onToggleFav, onClose, addToast }: {
         <div className="px-5 pb-6 overflow-x-auto">
           {name === 'Rent Roll' ? <RentRollReport /> : <GenericReport name={name} />}
         </div>
-      </div>
     </div>
   );
 }
@@ -558,10 +566,6 @@ function TopNav() {
 /*  Shared bits                                                        */
 /* ------------------------------------------------------------------ */
 
-function TagBadge({ tag }: { tag: 'T' | 'R' }) {
-  const cls = tag === 'T' ? 'bg-teal-500' : 'bg-green-500';
-  return <span className={`inline-flex items-center justify-center w-4 h-4 rounded text-[10px] font-bold text-white ${cls}`}>{tag}</span>;
-}
 
 function ReportLink({ item, isFav, onToggleFav, onRun }: { item: ReportItem; isFav: boolean; onToggleFav: () => void; onRun: () => void }) {
   return (
@@ -570,7 +574,6 @@ function ReportLink({ item, isFav, onToggleFav, onRun }: { item: ReportItem; isF
         <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-amber-400 text-amber-400' : ''}`} />
       </button>
       <button onClick={onRun} className="text-sm text-blue-600 hover:underline text-left">{item.name}</button>
-      {item.tag && <TagBadge tag={item.tag} />}
     </div>
   );
 }
@@ -590,6 +593,7 @@ export default function ReportsPage() {
   const [packets, setPackets] = useState(initialPackets);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [openReport, setOpenReport] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const addToast = useCallback((message: string, type: Toast['type'] = 'success') => {
     const id = ++toastSeq;
@@ -601,6 +605,7 @@ export default function ReportsPage() {
   const toggleFav = (name: string) =>
     setFavorites(prev => prev.includes(name) ? prev.filter(f => f !== name) : [...prev, name]);
   const runReport = (name: string) => setOpenReport(name);
+  const navigate = (v: ViewKey) => { setView(v); setOpenReport(null); };
   const common: CommonProps = { favorites, toggleFav, runReport };
 
   useEffect(() => {
@@ -635,7 +640,8 @@ export default function ReportsPage() {
 
   const viewHidden =
     (view in catalog && (!allowedCats.includes(view as CategoryKey) || !isLicensed(view as CategoryKey))) ||
-    (view === 'sql' && !canSeeSql);
+    (view === 'sql' && !canSeeSql) ||
+    (view === 'residential_correspondence' && !licensed.includes('Residential'));
   const effectiveView: ViewKey = viewHidden ? 'all' : view;
 
   const SidebarItem = ({ active, icon: Icon, label, onClick }: { active: boolean; icon: typeof Home; label: string; onClick: () => void }) => (
@@ -650,15 +656,6 @@ export default function ReportsPage() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <ToastContainer toasts={toasts} removeToast={removeToast} />
-      {openReport && (
-        <ReportViewer
-          name={openReport}
-          isFav={favorites.includes(openReport)}
-          onToggleFav={() => toggleFav(openReport)}
-          onClose={() => setOpenReport(null)}
-          addToast={addToast}
-        />
-      )}
       <TopNav />
 
       {/* Page title + permission context */}
@@ -698,48 +695,75 @@ export default function ReportsPage() {
 
       <div className="flex flex-1 min-h-0">
         {/* Sidebar */}
-        <aside className="w-60 shrink-0 bg-white border-r overflow-y-auto">
-          <div className="p-3">
-            <div className="relative mb-3">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Search reports..."
-                className="w-full pl-8 pr-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+        <aside className={`${sidebarOpen ? 'w-60' : 'w-10'} shrink-0 bg-white border-r overflow-y-auto transition-all duration-200 relative`}>
+          {/* Toggle button */}
+          <button
+            onClick={() => setSidebarOpen(o => !o)}
+            className="absolute top-3 right-2 z-10 p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600"
+            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+          >
+            {sidebarOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          </button>
+
+          {sidebarOpen && (
+            <div className="p-3">
+              <div className="relative mb-3 mr-7">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Search reports..."
+                  className="w-full pl-8 pr-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <SidebarItem active={effectiveView === 'all'} icon={LayoutGrid} label="All Reports" onClick={() => navigate('all')} />
+              <SidebarItem active={effectiveView === 'favorites'} icon={Star} label={`My Reports (${favorites.length})`} onClick={() => navigate('favorites')} />
+
+              <p className="px-3 pt-4 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">Categories</p>
+              {sidebarCategories.map(k => (
+                <SidebarItem key={k} active={effectiveView === k} icon={catalog[k].icon} label={catalog[k].label} onClick={() => navigate(k)} />
+              ))}
+              {licensed.includes('Residential') && (
+                <SidebarItem active={effectiveView === 'residential_correspondence'} icon={Mail} label="Residential Correspondence" onClick={() => navigate('residential_correspondence')} />
+              )}
+
+              <p className="px-3 pt-4 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">Custom Reports</p>
+              {tools.filter(t => !t.gated).map(t => (
+                <SidebarItem key={t.key} active={effectiveView === t.key} icon={t.icon} label={t.label} onClick={() => navigate(t.key)} />
+              ))}
             </div>
-
-            <SidebarItem active={effectiveView === 'all'} icon={LayoutGrid} label="All Reports" onClick={() => setView('all')} />
-            <SidebarItem active={effectiveView === 'favorites'} icon={Star} label={`Favorites (${favorites.length})`} onClick={() => setView('favorites')} />
-
-            <p className="px-3 pt-4 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">Categories</p>
-            {sidebarCategories.map(k => (
-              <SidebarItem key={k} active={effectiveView === k} icon={catalog[k].icon} label={catalog[k].label} onClick={() => setView(k)} />
-            ))}
-
-            <p className="px-3 pt-4 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">Custom Reports</p>
-            {tools.filter(t => !t.gated).map(t => (
-              <SidebarItem key={t.key} active={effectiveView === t.key} icon={t.icon} label={t.label} onClick={() => setView(t.key)} />
-            ))}
-          </div>
+          )}
         </aside>
 
         {/* Main */}
-        <main className="flex-1 overflow-y-auto p-6">
-          {effectiveView === 'all' && (
-            <AllReportsView cats={sidebarCategories} canSeeSql={canSeeSql} search={search} common={common} setView={setView} favLookup={favLookup} />
+        <main className={`flex-1 overflow-y-auto ${openReport ? '' : 'p-6'}`}>
+          {openReport ? (
+            <ReportViewer
+              name={openReport}
+              isFav={favorites.includes(openReport)}
+              onToggleFav={() => toggleFav(openReport)}
+              onClose={() => setOpenReport(null)}
+              addToast={addToast}
+            />
+          ) : (
+            <>
+              {effectiveView === 'all' && (
+                <AllReportsView cats={sidebarCategories} canSeeSql={canSeeSql} search={search} common={common} setView={setView} favLookup={favLookup} />
+              )}
+              {effectiveView === 'favorites' && (
+                <FavoritesView favorites={favorites} favLookup={favLookup} toggleFav={toggleFav} runReport={runReport} search={search} />
+              )}
+              {effectiveView in catalog && (
+                <SingleCategoryView cat={catalog[effectiveView as CategoryKey]} common={common} search={search} />
+              )}
+              {effectiveView === 'builder' && <ReportBuilderView addToast={addToast} />}
+              {effectiveView === 'sql' && <SqlView favorites={favorites} toggleFav={toggleFav} runReport={runReport} search={search} />}
+              {effectiveView === 'ysr' && <YsrView favorites={favorites} toggleFav={toggleFav} runReport={runReport} search={search} />}
+              {effectiveView === 'scheduler' && <SchedulerView packets={packets} setPackets={setPackets} addToast={addToast} />}
+              {effectiveView === 'residential_correspondence' && <ResidentialCorrespondenceView addToast={addToast} />}
+            </>
           )}
-          {effectiveView === 'favorites' && (
-            <FavoritesView favorites={favorites} favLookup={favLookup} toggleFav={toggleFav} runReport={runReport} search={search} />
-          )}
-          {effectiveView in catalog && (
-            <SingleCategoryView cat={catalog[effectiveView as CategoryKey]} common={common} search={search} />
-          )}
-          {effectiveView === 'builder' && <ReportBuilderView addToast={addToast} />}
-          {effectiveView === 'sql' && <SqlView favorites={favorites} toggleFav={toggleFav} runReport={runReport} search={search} />}
-          {effectiveView === 'ysr' && <YsrView favorites={favorites} toggleFav={toggleFav} runReport={runReport} search={search} />}
-          {effectiveView === 'scheduler' && <SchedulerView packets={packets} setPackets={setPackets} addToast={addToast} />}
         </main>
       </div>
 
@@ -792,12 +816,15 @@ function CategoryColumn({ cat, common, search }: { cat: CategoryDef; common: Com
   );
 }
 
-function CustomReportsColumn({ canSeeSql, setView }: { canSeeSql: boolean; setView: (v: ViewKey) => void }) {
+function CustomReportsColumn({ canSeeSql, setView, favorites, toggleFav, runReport }: {
+  canSeeSql: boolean; setView: (v: ViewKey) => void; favorites: string[]; toggleFav: (n: string) => void; runReport: (n: string) => void;
+}) {
   const links: { label: string; view: ViewKey; show: boolean }[] = [
     { label: 'SQL Reports', view: 'sql', show: canSeeSql },
     { label: 'YSR Reports', view: 'ysr', show: true },
     { label: 'Report Builder', view: 'builder', show: true },
   ];
+  const favCustom = favorites.filter(n => customReportNames.has(n));
   return (
     <div className="break-inside-avoid mb-6">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-800 mb-2">
@@ -809,6 +836,14 @@ function CustomReportsColumn({ canSeeSql, setView }: { canSeeSql: boolean; setVi
             <button onClick={() => setView(l.view)} className="text-sm text-blue-600 hover:underline text-left">{l.label}</button>
           </div>
         ))}
+        {favCustom.length > 0 && (
+          <>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mt-3 mb-1">Starred</p>
+            {favCustom.map(name => (
+              <ReportLink key={name} item={{ name }} isFav={true} onToggleFav={() => toggleFav(name)} onRun={() => runReport(name)} />
+            ))}
+          </>
+        )}
       </div>
     </div>
   );
@@ -821,14 +856,14 @@ function CustomReportsColumn({ canSeeSql, setView }: { canSeeSql: boolean; setVi
 function AllReportsView({ cats, canSeeSql, search, common, setView, favLookup }: {
   cats: CategoryKey[]; canSeeSql: boolean; search: string; common: CommonProps; setView: (v: ViewKey) => void; favLookup: Record<string, string>;
 }) {
-  const favShown = common.favorites.filter(f => f.toLowerCase().includes(search.toLowerCase()));
+  const favShown = common.favorites.filter(f => !customReportNames.has(f) && f.toLowerCase().includes(search.toLowerCase()));
   return (
     <div>
       {favShown.length > 0 && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
           <div className="flex items-center gap-2 mb-2">
             <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-            <h3 className="text-sm font-semibold text-amber-800">Favorites</h3>
+            <h3 className="text-sm font-semibold text-amber-800">My Reports</h3>
           </div>
           <div className="flex flex-wrap gap-2">
             {favShown.map(name => (
@@ -843,46 +878,57 @@ function AllReportsView({ cats, canSeeSql, search, common, setView, favLookup }:
 
       <div className="[column-fill:balance] columns-1 md:columns-2 xl:columns-4 gap-8">
         {cats.map(k => <CategoryColumn key={k} cat={catalog[k]} common={common} search={search} />)}
-        {search.trim().length === 0 && <CustomReportsColumn canSeeSql={canSeeSql} setView={setView} />}
+        {search.trim().length === 0 && <CustomReportsColumn canSeeSql={canSeeSql} setView={setView} favorites={common.favorites} toggleFav={common.toggleFav} runReport={common.runReport} />}
       </div>
     </div>
   );
 }
 
-function FavoritesView({ favorites, favLookup, toggleFav, runReport, search }: {
+function FavoritesView({ favorites, toggleFav, runReport, search }: {
   favorites: string[]; favLookup: Record<string, string>; toggleFav: (n: string) => void; runReport: (n: string) => void; search: string;
 }) {
-  const shown = favorites.filter(f => f.toLowerCase().includes(search.toLowerCase()));
+  const term = search.toLowerCase();
+  const catalogFavs = favorites.filter(f => !customReportNames.has(f) && f.toLowerCase().includes(term));
+  const customFavs = favorites.filter(f => customReportNames.has(f) && f.toLowerCase().includes(term));
+  const hasAny = catalogFavs.length > 0 || customFavs.length > 0;
   return (
-    <div>
-      <div className="flex items-center gap-2 mb-4">
+    <div className="space-y-6">
+      <div className="flex items-center gap-2">
         <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
-        <h2 className="text-lg font-semibold text-gray-900">Your Favorite Reports</h2>
+        <h2 className="text-lg font-semibold text-gray-900">My Reports</h2>
       </div>
-      {shown.length === 0 ? (
+      {!hasAny ? (
         <div className="bg-white rounded-xl border p-12 text-center text-gray-500">
           <Star className="w-10 h-10 mx-auto mb-3 text-gray-300" />
           No favorites yet. Star any report to pin it here.
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map(name => (
-            <div key={name} className="bg-white rounded-xl border p-4 hover:shadow-sm transition-shadow">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="font-medium text-gray-900">{name}</div>
-                  <div className="text-xs text-gray-400 mt-0.5">{favLookup[name] ?? 'Report'}</div>
-                </div>
-                <button onClick={() => toggleFav(name)} className="text-amber-400" aria-label="Unfavorite">
-                  <Star className="w-4 h-4 fill-amber-400" />
-                </button>
+        <>
+          {catalogFavs.length > 0 && (
+            <div className="bg-white rounded-xl border p-5">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-0">
+                {catalogFavs.map(name => (
+                  <ReportLink key={name} item={{ name }} isFav={true} onToggleFav={() => toggleFav(name)} onRun={() => runReport(name)} />
+                ))}
               </div>
-              <button onClick={() => runReport(name)} className="mt-3 w-full px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center justify-center gap-1.5">
-                <Play className="w-3.5 h-3.5" />Run
-              </button>
             </div>
-          ))}
-        </div>
+          )}
+          {customFavs.length > 0 && (
+            <>
+              <div className="flex items-center gap-2">
+                <Layers className="w-5 h-5 text-blue-600" />
+                <h2 className="text-lg font-semibold text-gray-900">My Custom Reports</h2>
+              </div>
+              <div className="bg-white rounded-xl border p-5">
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-0">
+                  {customFavs.map(name => (
+                    <ReportLink key={name} item={{ name }} isFav={true} onToggleFav={() => toggleFav(name)} onRun={() => runReport(name)} />
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+        </>
       )}
     </div>
   );
@@ -910,19 +956,44 @@ function SingleCategoryView({ cat, common, search }: { cat: CategoryDef; common:
 }
 
 function YsrView({ favorites, toggleFav, runReport, search }: { favorites: string[]; toggleFav: (n: string) => void; runReport: (n: string) => void; search: string }) {
-  const reports = ysrReports.filter(n => n.toLowerCase().includes(search.toLowerCase()));
+  const rows = ysrReports.filter(r => r.name.toLowerCase().includes(search.toLowerCase()));
   return (
     <div>
       <div className="flex items-center gap-2 mb-4">
         <FileText className="w-5 h-5 text-blue-600" />
         <h2 className="text-lg font-semibold text-gray-900">YSR Reports</h2>
       </div>
-      <div className="bg-white rounded-xl border p-5">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-0">
-          {reports.map(n => (
-            <ReportLink key={n} item={{ name: n }} isFav={favorites.includes(n)} onToggleFav={() => toggleFav(n)} onRun={() => runReport(n)} />
-          ))}
-        </div>
+      <div className="bg-white rounded-xl border overflow-hidden">
+        <table className="w-full">
+          <thead className="bg-gray-50 border-b">
+            <tr>
+              <th className="w-10 px-4 py-3" />
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wide">Report</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wide">Report File</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wide">Last Run</th>
+              <th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {rows.map(row => (
+              <tr key={row.name} className="hover:bg-gray-50 group">
+                <td className="px-4 py-3">
+                  <button onClick={() => toggleFav(row.name)} className="text-gray-300 hover:text-amber-400" aria-label="Favorite">
+                    <Star className={`w-4 h-4 ${favorites.includes(row.name) ? 'fill-amber-400 text-amber-400' : ''}`} />
+                  </button>
+                </td>
+                <td className="px-4 py-3 font-medium text-gray-900">{row.name}</td>
+                <td className="px-4 py-3 text-sm text-gray-500 font-mono">{row.fileName}</td>
+                <td className="px-4 py-3 text-sm text-gray-500"><span className="inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />{row.lastRun}</span></td>
+                <td className="px-4 py-3 text-right">
+                  <button onClick={() => runReport(row.name)} className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 inline-flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Play className="w-3.5 h-3.5" />Run
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -1020,6 +1091,167 @@ function ReportBuilderView({ addToast }: { addToast: (m: string, t?: Toast['type
             <button onClick={() => addToast('Custom report saved', 'success')} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">Save Report</button>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function RCDateField() {
+  return (
+    <div className="flex items-center border border-gray-300 rounded bg-white overflow-hidden">
+      <input className="flex-1 px-2 py-[5px] text-sm text-gray-700 focus:outline-none min-w-0 w-0" />
+      <button type="button" className="px-1.5 border-l border-gray-200 text-gray-400 hover:text-gray-600 flex items-center py-[5px]">
+        <Calendar className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
+}
+
+function RCMonthYearField() {
+  return (
+    <div className="flex items-center border border-gray-300 rounded bg-white overflow-hidden">
+      <input placeholder="Month And Year" className="flex-1 px-2 py-[5px] text-sm text-gray-700 placeholder-gray-400 focus:outline-none min-w-0 w-0" />
+      <button type="button" className="px-1.5 border-l border-gray-200 text-gray-400 hover:text-gray-600 flex items-center py-[5px]">
+        <Calendar className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
+}
+
+function RCMultiField({ placeholder = '' }: { placeholder?: string }) {
+  return (
+    <div className="flex items-center border border-gray-300 rounded bg-white overflow-hidden">
+      <input placeholder={placeholder} className="flex-1 px-2 py-[5px] text-sm text-gray-700 placeholder-gray-400 focus:outline-none min-w-0 w-0" />
+      <button type="button" className="px-2 border-l border-gray-200 text-gray-500 hover:text-gray-700 py-[5px] text-xs font-bold leading-none">···</button>
+    </div>
+  );
+}
+
+function ResidentialCorrespondenceView({ addToast }: { addToast: (m: string, t?: Toast['type']) => void }) {
+  const [status, setStatus] = useState('');
+  const [category, setCategory] = useState('');
+  const [reportType, setReportType] = useState('');
+  const [checks, setChecks] = useState({
+    printBlank: false, includeLeaseHolders: false, attachDocs: false,
+    showPortal: false, mergePdf: false, markCopy: false, publishSharepoint: false,
+  });
+
+  const fld = 'w-full border border-gray-300 rounded px-2 py-[5px] text-sm text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white';
+  const lbl = 'block text-xs text-gray-600 mb-0.5 whitespace-nowrap';
+  const req = <span className="text-red-500"> *</span>;
+
+  return (
+    <div className="p-6">
+      <h1 className="text-xl font-semibold text-gray-900 mb-5">Residential Correspondence</h1>
+
+      {/* Resident Filter */}
+      <h2 className="text-sm font-semibold text-gray-800 mb-3">Resident Filter</h2>
+
+      {/* Row 1 – 6 fields */}
+      <div className="grid grid-cols-6 gap-3 mb-3">
+        <div>
+          <label className={lbl}>Property{req}</label>
+          <div className="flex items-center border border-gray-300 rounded bg-white px-1.5 gap-1 min-h-[31px]">
+            <span className="inline-flex items-center gap-0.5 bg-gray-100 border border-gray-200 rounded px-1.5 py-0.5 text-xs text-gray-700 whitespace-nowrap">
+              The Hendry (hendry)
+              <button type="button" className="ml-0.5 text-gray-400 hover:text-gray-600"><X className="w-2.5 h-2.5" /></button>
+            </span>
+            <button type="button" className="ml-auto text-gray-500 hover:text-gray-700 text-xs font-bold shrink-0 px-1 leading-none">···</button>
+          </div>
+        </div>
+        <div><label className={lbl}>Unit Type</label><RCMultiField placeholder="Select Unit Type..." /></div>
+        <div><label className={lbl}>Unit</label><RCMultiField placeholder="Select Units..." /></div>
+        <div><label className={lbl}>Resident</label><RCMultiField placeholder="Select Resident..." /></div>
+        <div>
+          <label className={lbl}>Status{req}</label>
+          <select value={status} onChange={e => setStatus(e.target.value)} className={fld}>
+            <option value="">--- Select ---</option>
+            <option>Current</option><option>Notice</option><option>Past</option><option>Future</option>
+          </select>
+        </div>
+        <div><label className={lbl}>Document Date</label><RCDateField /></div>
+      </div>
+
+      {/* Row 2 – 7 fields */}
+      <div className="grid grid-cols-7 gap-3 mb-3">
+        <div><label className={lbl}>Lease Charge Month</label><RCMonthYearField /></div>
+        <div><label className={lbl}>Post Month From{req}</label><RCMonthYearField /></div>
+        <div><label className={lbl}>Post Month To{req}</label><RCMonthYearField /></div>
+        <div><label className={lbl}>Trans From Date</label><RCDateField /></div>
+        <div><label className={lbl}>Trans To Date</label><RCDateField /></div>
+        <div><label className={lbl}>Move In From Date</label><RCDateField /></div>
+        <div><label className={lbl}>Move In To Date</label><RCDateField /></div>
+      </div>
+
+      {/* Row 3 – 8 fields */}
+      <div className="grid grid-cols-8 gap-3">
+        <div><label className={lbl}>Move Out From Date</label><RCDateField /></div>
+        <div><label className={lbl}>Move Out To Date</label><RCDateField /></div>
+        <div><label className={lbl}>Amount Owed From</label><input className={fld} /></div>
+        <div><label className={lbl}>Amount Owed To</label><input className={fld} /></div>
+        <div><label className={lbl}>(Lease From) From</label><RCDateField /></div>
+        <div><label className={lbl}>(Lease From) To</label><RCDateField /></div>
+        <div><label className={lbl}>(Lease To) From</label><RCDateField /></div>
+        <div><label className={lbl}>(Lease To) To</label><RCDateField /></div>
+      </div>
+
+      <hr className="my-5 border-gray-200" />
+
+      {/* Create/Email Documents */}
+      <h2 className="text-sm font-semibold text-gray-800 mb-3">Create/Email Documents</h2>
+
+      {/* Row 1 – 5 fields */}
+      <div className="grid grid-cols-5 gap-3 mb-4">
+        <div>
+          <label className={lbl}>Category{req}</label>
+          <select value={category} onChange={e => setCategory(e.target.value)} className={fld}>
+            <option value="" /><option>Lease</option><option>Notice</option><option>Move In</option><option>Move Out</option>
+          </select>
+        </div>
+        <div>
+          <label className={lbl}>Report Type{req}</label>
+          <select value={reportType} onChange={e => setReportType(e.target.value)} className={fld}>
+            <option value="" /><option>Standard</option><option>Custom</option>
+          </select>
+        </div>
+        <div><label className={lbl}>Display Charge Codes</label><RCMultiField /></div>
+        <div><label className={lbl}>Having Charge</label><RCMultiField /></div>
+        <div>
+          <label className={lbl}>Roommate Type</label>
+          <select className={fld}>
+            <option value="" /><option>All</option><option>Primary</option><option>Roommate</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Checkboxes */}
+      <div className="grid grid-cols-4 gap-x-8 gap-y-2.5">
+        {([
+          ['printBlank', 'Print Blank', false],
+          ['includeLeaseHolders', 'Include All Lease Holders', true],
+          ['attachDocs', 'Attach Documents', false],
+          ['showPortal', 'Show on Portal', false],
+          ['mergePdf', 'Merge Documents In Single PDF', false],
+          ['markCopy', 'Mark Documents as "Copy"', false],
+          ['publishSharepoint', 'Publish to Sharepoint', false],
+        ] as [keyof typeof checks, string, boolean][]).map(([key, label, link]) => (
+          <label key={key} className="flex items-center gap-1.5 text-sm cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={checks[key]}
+              onChange={() => setChecks(p => ({ ...p, [key]: !p[key] }))}
+              className="rounded border-gray-300 w-3.5 h-3.5 shrink-0"
+            />
+            <span className={link ? 'text-blue-600 hover:underline' : 'text-gray-700'}>{label}</span>
+          </label>
+        ))}
+      </div>
+
+      {/* Action buttons */}
+      <div className="flex justify-end gap-2 mt-8 pt-4 border-t border-gray-200">
+        <button onClick={() => addToast('Displaying results', 'info')} className="px-4 py-1.5 bg-blue-600 text-white rounded text-sm font-medium hover:bg-blue-700">Display</button>
+        <button onClick={() => addToast('Generating documents…', 'success')} className="px-4 py-1.5 bg-blue-600 text-white rounded text-sm font-medium hover:bg-blue-700">Generate Documents</button>
+        <button onClick={() => addToast('Email Documents', 'info')} className="px-4 py-1.5 bg-blue-600 text-white rounded text-sm font-medium hover:bg-blue-700">Email Documents</button>
       </div>
     </div>
   );
